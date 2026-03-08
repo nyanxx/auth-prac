@@ -4,6 +4,7 @@ import NotFound from "./pages/NotFound";
 import MainLayout from "./layout/MainLayout";
 import SingIn from "./components/SignIn";
 import SingUp from "./components/SignUp";
+import Welcome from "./pages/Welcome";
 
 const router = createBrowserRouter([
     {
@@ -21,6 +22,10 @@ const router = createBrowserRouter([
             {
                 path: "/signup",
                 Component: SingUp
+            },
+            {
+                path: "/dashboard",
+                Component: Welcome
             },
         ]
     },

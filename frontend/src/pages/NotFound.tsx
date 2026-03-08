@@ -1,7 +1,10 @@
 const NotFound = () => {
     return (
-        <section className="flex items-center justify-center">
-            <h1 className="text-3xl font-bold">Not Found</h1>
+        <section className="flex items-center justify-center h-screen">
+            <h1 className="font-bold text-[#323232]">
+                <span className="text-2xl border-r-[#323232] border-r-3 pr-2 mr-1">404</span>
+                <span className="text-xl"> This page could not be found</span>
+            </h1>
         </section>
     )
 }
