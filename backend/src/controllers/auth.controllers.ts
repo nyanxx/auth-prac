@@ -8,9 +8,26 @@ export const register = (request: Request<{}, {}, { email: string, password: str
     // NOTE: do the function with test first approach
     try {
         const { email, password } = request.body
-        const { success, user } = createUser({ email, password })
+        const { success, user, message } = createUser({ email, password })
         if (success && user) {
-            response.status(201).json({ id: user.id, email: user.email, _created_at: user.createdAt })
+            response.status(201).json({
+                registrationStatus: {
+                    success: true,
+                    user: {
+                        id: user.id,
+                        email: user.email,
+                        createdAt: user.createdAt,
+                    },
+                    message
+                }
+            })
+        } else {
+            response.status(404).json({
+                registrationStatus: {
+                    success: false,
+                    message
+                }
+            })
         }
     } catch (error) {
         next(error)

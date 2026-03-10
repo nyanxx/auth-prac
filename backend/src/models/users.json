@@ -1,0 +1,20 @@
+[
+  {
+    "id": "_lPuCUu8gmhRJIr1OoKmb",
+    "email": "test@test.com",
+    "hashedPassword": "10000:ca1da315ddf94e53acc60cbbf55c9eb8:99f69c5788bf3df45e1e4845bb587c4d70ecfbba047ca3fb88546baac32b842af466d50c982e7c3b9515a5faf3c58a759bd739ab07ecd7780a2513d73adf6138",
+    "createdAt": 1773142154600
+  },
+  {
+    "id": "lBa9TuIJ6hbRrb1Ng5AeQ",
+    "email": "pun@moo.com",
+    "hashedPassword": "10000:ca753568ada4bc9166fad2092772e607:7c1afcaf92ec6f0622e5000851c162f5086cfa76dc81a425bdf6208c1cf0bb27abf22fa76ea971b22bae3fd8692079d80901758eaadf25a07d048ca8e809b244",
+    "createdAt": 1773142214872
+  },
+  {
+    "id": "AtzdCVh07gfYgsx62QKlM",
+    "email": "jost@inter.com",
+    "hashedPassword": "10000:2c5ee37d411744dba2fcfdd9f70b86f4:2c4fe31335b80f0d6f05feea59e9c2a1b90e49bc6e69f3346baf77784c2a87998ca589c012b48cfa3d0cc6127c80ddb3ef9819fe78bed5b5a78c3aafa4d69a42",
+    "createdAt": 1773142252842
+  }
+]

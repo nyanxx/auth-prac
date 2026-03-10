@@ -1,11 +1,13 @@
 import { randomBytes, pbkdf2Sync, timingSafeEqual } from "node:crypto";
-import { type User, users } from "../models/user.models";
+import { getUsers, type User } from "../models/users.models";
 
 export const getUserByEmail = (email: User["email"]): User | undefined => {
+    const users = getUsers()
     return users.find(user => user.email === email)
 }
 
 export const getUserById = (id: User["id"]): User | undefined => {
+    const users = getUsers()
     return users.find(user => user.id === id)
 }
 
@@ -23,6 +25,7 @@ export const hashPassword = (password: string) => {
 
 // basic implementation of verifying password (later move to bcrypt)
 export const verifyPassword = ({ email, password }: { email: string; password: string; }): { verificationStatus: { success: boolean; message: string; }; } => {
+    const users = getUsers()
     const user = users.find(user => user.email === email);
     if (!user) return { verificationStatus: { success: false, message: "User not found!" } };
     const [iterations, salt, keyHex] = user.hashedPassword.split(':');

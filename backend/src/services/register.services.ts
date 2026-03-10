@@ -1,6 +1,7 @@
-import { type User, users } from "../models/user.models"
+import { addUser, type User } from "../models/users.models"
 import { SuccessStatus } from "../types"
 import { getUserByEmail, hashPassword, verifyPassword } from "../utils"
+import { nanoid } from "nanoid"
 
 // createUser() ✅
 // getUserByEmail() ✅ 
@@ -27,22 +28,27 @@ import { getUserByEmail, hashPassword, verifyPassword } from "../utils"
 // authRouter.get("/me", me);
 
 // used in registration
-export const createUser = ({ email, password }: { email: string, password: string }): SuccessStatus & { user?: User } => {
+export const createUser = ({ email, password }: { email: string, password: string }): SuccessStatus & { user?: User, message: string } => {
+    const user = getUserByEmail(email)
+    if (user) {
+        return { success: false, message: "User already exist" }
+    }
     const newUser: User = {
-        id: Date.now(),
+        id: nanoid(),
         email,
         hashedPassword: hashPassword(password),
         createdAt: Date.now()
     }
     try {
-        users.push(newUser)
+        addUser(newUser)
         return {
             success: true,
-            user: newUser
+            user: newUser,
+            message: "User added succefully!"
         }
     } catch (error) {
         console.error(error)
-        return { success: false }
+        return { success: false, message: "Error adding user" }
     }
 }
 
