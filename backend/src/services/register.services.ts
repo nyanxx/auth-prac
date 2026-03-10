@@ -1,38 +1,21 @@
 import { type User, users } from "../models/user.models"
 import { SuccessStatus } from "../types"
+import { getUserByEmail, hashPassword, verifyPassword } from "../utils"
+
+// createUser() ✅
+// getUserByEmail() ✅ 
+// getUserById() ✅
+// hashPassword() ✅
+// verifyPassword() ✅
 
 
-// createUser()
-// getUserByEmail()
-// getUserById()
-// verifyPassword()
-// hashPassword()
 // updateUserPassword()
 
-
-// const getUserByEmail = (email: User["email"]): User | undefined => {
-//     return users.find(user => user.email === email)
-// }
-
-// const getUserById = (id: User["id"]): User | undefined => {
-//     return users.find(user => user.id === id)
-// }
-
-// const verifyPassword = ({ email, password }: Pick<User, "email" | "password">) => {
-//     return users.some(user => user.email === email && user.password === password)
-// }
-
-// const hashPassword = ({ email, password }: Pick<User, "email" | "password">) => {
-//     return users.some(user => user.email === email && user.password === password)
-// }
-
-
-
 // register()
-//  ├─ validateInput()
-//  ├─ hashPassword()
-//  ├─ createUser()
-//  └─ return success
+//  ├─ validateInput() (i think this can be acheived by introducing zod only)
+//  ├─ hashPassword() ✅
+//  ├─ createUser() ✅
+//  └─ return success ✅
 
 // authRouter.post("/register", register);
 // authRouter.post("/login", login);
@@ -44,12 +27,12 @@ import { SuccessStatus } from "../types"
 // authRouter.get("/me", me);
 
 // used in registration
-export const createUser = ({ email, password }: Pick<User, "password" | "email">): SuccessStatus & { user?: User } => {
+export const createUser = ({ email, password }: { email: string, password: string }): SuccessStatus & { user?: User } => {
     const newUser: User = {
         id: Date.now(),
         email,
-        password,
-        _created_at: Date.now()
+        hashedPassword: hashPassword(password),
+        createdAt: Date.now()
     }
     try {
         users.push(newUser)
@@ -63,12 +46,12 @@ export const createUser = ({ email, password }: Pick<User, "password" | "email">
     }
 }
 
-
 // used in login
-export const loginUser = ({ email, password }: Pick<User, "password" | "email">): SuccessStatus & { message: string } => {
+export const loginUser = ({ email, password }: { email: string, password: string }): SuccessStatus & { message: string } => {
     try {
-        const user = users.find(user => user.email === email)
-        if (user && user.password === password) {
+        const user = getUserByEmail(email)
+        const { success, message } = verifyPassword({ email, password }).verificationStatus
+        if (user && success) {
             return {
                 success: true,
                 message: "Logged in successfully"
@@ -76,7 +59,7 @@ export const loginUser = ({ email, password }: Pick<User, "password" | "email">)
         } else {
             return {
                 success: false,
-                // User not found in database or wronge password
+                // User not found in database or wrong password
                 message: "Invalid Credentials"
             }
         }

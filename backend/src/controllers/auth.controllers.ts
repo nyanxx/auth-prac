@@ -10,7 +10,7 @@ export const register = (request: Request<{}, {}, { email: string, password: str
         const { email, password } = request.body
         const { success, user } = createUser({ email, password })
         if (success && user) {
-            response.status(201).json({ id: user.id, email: user.email, _created_at: user._created_at })
+            response.status(201).json({ id: user.id, email: user.email, _created_at: user.createdAt })
         }
     } catch (error) {
         next(error)
