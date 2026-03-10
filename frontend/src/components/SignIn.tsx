@@ -6,13 +6,34 @@ const SignIn = () => {
     const { userStatus: isLoggedIn, setLogin } = useAuthContext()
 
 
-    const formHandler = (formData: FormData) => {
+    const formHandler = async (formData: FormData) => {
         const email = formData.get("signin-email")
         const password = formData.get("signin-password")
-        if (email === "foo@bar.com" && password === "pass@123") {
-            setLogin(true)
+        // if (email === "foo@bar.com" && password === "pass@123") {
+        // }
+        const user = { email, password }
+
+        try {
+            const response = await fetch("http://localhost:3000/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(user)
+            })
+            // if (!response.ok) throw new Error("Fetch Error: error while login")
+            const result = await response.json()
+            console.log(result)
+            if (response.status === 200) {
+                setLogin(true)
+            }
+        } catch (error) {
+            console.error(error)
         }
+
     };
+
+
 
     if (isLoggedIn) {
         return <Navigate to="/dashboard" />
