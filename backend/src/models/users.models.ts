@@ -1,45 +1,78 @@
 import fs from "fs";
 import path from "path";
+import { hashPassword } from "../utils";
 const filePath = path.join(__dirname, "users.json");
 
 export interface User {
   id: string;
-  name?: string,
+  username?: string;
   hashedPassword: string;
   email: string;
   createdAt: number;
+  modifiedAt?: number;
+  salt?: string;
+  role?: "user" | "admin";
 }
 
-// Get users from JSON
+// Get users array from JSON
 export const getUsers = (): User[] => {
-  const data = fs.readFileSync(filePath, "utf-8")
-  return JSON.parse(data) as User[]
-}
+  const data = fs.readFileSync(filePath, "utf-8");
+  return JSON.parse(data) as User[];
+};
 
-// Save users to JSON
+// Check user existance
+export const checkUserExistanceByEmail = (email: string) => {
+  const users = getUsers();
+  return users.some((user) => user.email === email);
+};
+
+// Get user by email
+export const getUserByEmail = (email: User["email"]): User | undefined => {
+  const users = getUsers();
+  return users.find((user) => user.email === email);
+};
+
+// get user by ID
+export const getUserById = (id: User["id"]): User | undefined => {
+  const users = getUsers();
+  return users.find((user) => user.id === id);
+};
+
+// Save users array to JSON
 export const saveUsers = (users: User[]): void => {
-  fs.writeFileSync(filePath, JSON.stringify(users, null, 2))
-}
+  fs.writeFileSync(filePath, JSON.stringify(users, null, 2));
+};
 
-// Add single user to JSON
+// Add single user object to JSON
 export const addUser = (newUser: User) => {
-  const users = getUsers()
-  users.push(newUser)
-  saveUsers(users)
-}
+  const users = getUsers();
+  users.push(newUser);
+  saveUsers(users);
+};
 
-// TODO: Delete single user form JSON with id / email
+// Delete single user object form JSON by id / email
+export const deleteUserByEmail = (email: string) => {
+  const users = getUsers();
+  // const index = users.indexOf((user) => (user.email === email))
+  const newUsers = users.filter((user) => user.email !== email).filter(Boolean);
+  saveUsers(newUsers);
+};
 
-
-// TODO: Update single user data from JSON with id / email
-
-
-// interface User = {
-//     id: number,
-//     username: string,
-//     email: string,
-//     password_hash: string,
-//     salt?: string
-//     created_at: string,
-//     role: "user" | "admin"
-// }
+// Update password for single user form JSON by email
+export const updateUserPasswordByEmail = (email: string, newPassword: string) => {
+  const user = getUserByEmail(email);
+  if (!user) {
+    console.error("UpdateError: User not found");
+    throw new Error("UpdateError: User not found")
+  }
+  deleteUserByEmail(email);
+  const hashedPassword = hashPassword(newPassword)
+  const updatedUser: User = {
+    ...user,
+    hashedPassword,
+    modifiedAt: Date.now(),
+  };
+  const users = getUsers();
+  users.push(updatedUser);
+  saveUsers(users);
+};

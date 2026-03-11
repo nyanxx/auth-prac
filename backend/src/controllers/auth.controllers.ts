@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express"
-import { createUser, loginUser } from "../services/register.services"
+import { createUser, loginUser, updatePassword } from "../services/register.services"
 
 export const register = (request: Request<{}, {}, { email: string, password: string }>, response: Response, next: NextFunction) => {
     // This will create a user in our database
@@ -8,7 +8,7 @@ export const register = (request: Request<{}, {}, { email: string, password: str
     // NOTE: do the function with test first approach
     try {
         const { email, password } = request.body
-        const { success, user, message } = createUser({ email, password })
+        const { success, data: user, message } = createUser({ email, password })
         if (success && user) {
             response.status(201).json({
                 registrationStatus: {
@@ -40,17 +40,18 @@ export const login = (request: Request, response: Response, next: NextFunction) 
     // what are we going to return 
     try {
         const { email, password } = request.body
-        const { success, message } = loginUser({ email, password })
+        const { success, message, data: username } = loginUser({ email, password })
         if (success) {
             response.status(200).json({
-                login_status: {
+                loginStatus: {
                     status: true,
-                    message: message
+                    message: message,
+                    ...username
                 }
             })
         } else {
             response.status(401).json({
-                login_status: {
+                loginStatus: {
                     status: false,
                     message: message
                 }
@@ -60,6 +61,35 @@ export const login = (request: Request, response: Response, next: NextFunction) 
         next(error)
     }
 }
+
+export const resetPassword = (request: Request, response: Response, next: NextFunction) => {
+    // as the name implies
+    // going to reset the password
+    try {
+        const { email, newPassword } = request.body
+        const { success, message } = updatePassword({ email, newPassword })
+        if (success) {
+            // update data should it be status code 200?
+            response.status(200).json({
+                resetPasswordStatus: {
+                    status: true,
+                    message: message
+                }
+            })
+        } else {
+            response.status(401).json({
+                resetPassword: {
+                    status: false,
+                    message: message
+                }
+            })
+        }
+    } catch (error) {
+        next(error)
+    }
+    response.send("resetPassword implementation pending....")
+}
+
 
 export const logout = (request: Request, response: Response, next: NextFunction) => {
     // this will logout the user but how
@@ -78,11 +108,6 @@ export const forgetPassword = (request: Request, response: Response, next: NextF
     response.send("forgetPassword implementation pending....")
 }
 
-export const resetPassword = (request: Request, response: Response, next: NextFunction) => {
-    // as the name implies
-    // going to reset the password
-    response.send("resetPassword implementation pending....")
-}
 
 export const verifyEmail = (request: Request, response: Response, next: NextFunction) => {
     // Yes this is going to verify but i believe we need a 3rd party system for that
