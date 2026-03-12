@@ -6,7 +6,7 @@
   "scripts": {
     "build": "pnpm exec tsc",
     "start": "pnpm exec tsc && node dist/index.js",
-    "dev": "nodemon src/index.ts",
+    "dev": "pnpm dotenvx run -- nodemon src/index.ts",
     "dev1(?)": "nodemon --watch 'src/**/*.ts' --exec 'ts-node' src/server.ts",
     "lint": "eslint 'src/**/*.ts'",
     "test": "jest",
@@ -17,6 +17,7 @@
   "license": "ISC",
   "packageManager": "pnpm@10.20.0",
   "devDependencies": {
+    "@dotenvx/dotenvx": "^1.54.1",
     "@jest/globals": "^30.3.0",
     "@tsconfig/node22": "^22.0.5",
     "@types/cors": "^2.8.19",
@@ -30,7 +31,6 @@
   },
   "dependencies": {
     "cors": "^2.8.6",
-    "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "nanoid": "^5.1.6"
   }
