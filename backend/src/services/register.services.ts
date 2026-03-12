@@ -107,7 +107,6 @@ export const updatePassword = ({ email, newPassword }: { email: string, newPassw
     }
 }
 
-
 const encodeBase64URL = (text: string): string => {
     // return buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');;
     return Buffer.from(text, 'utf8').toString('base64url');;
@@ -126,50 +125,62 @@ const decodeBase64URL = (encoded: string): string => {
 const secretKey = Buffer.from(process.env.SECRET_KEY_CUSTOM_JWT!, "utf-8")
 
 const generateHMACSHA256 = (text: string, key: Buffer): string => {
-    if (!key) throw new Error("no secret key provided")
+    if (!key) throw new Error("No secret key provided")
     const hmacObject = createHmac('sha256', key);
     hmacObject.update(text)
     return hmacObject.digest('base64url');
 }
 
-const signJWT = (payload: {}, key: Buffer) => {
-    // expires in login pending
-    if (!key) throw new Error("no secret key provided")
+const signJWT = (payload: {}, key: Buffer, exp: "30s" | "7m" | "15m" | "1d" | "15d") => {
+    if (!key) throw new Error("No secret key provided")
+    const time = {
+        "30s": 30,
+        "7m": 420,
+        "15m": 900,
+        "1d": 86400,
+        "15d": 1296000 
+    }
+    const expInSec = time[exp]
+    const currentTime = Math.floor(Date.now() / 1000)
+    const expiresAt = currentTime + expInSec
+    const payloadWithExp = { ...payload, exp: expiresAt }
     const encodedHeader = encodeBase64URL(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-    const encodedPayload = encodeBase64URL(JSON.stringify(payload))
+    const encodedPayload = encodeBase64URL(JSON.stringify(payloadWithExp))
     const signatureHMAC = generateHMACSHA256(encodedHeader + "." + encodedPayload, key)
     return `${encodedHeader}.${encodedPayload}.${signatureHMAC}`
 }
 
 const verifyJWT = (token: string, key: Buffer) => {
-    if (!key) throw new Error("no secret key provided")
+    if (!key) throw new Error("No secret key provided")
     const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
-    if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("invalid token") // this token verificaton can be better but this still suffic
+    if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("TokenError: Invalid token") // this token verificaton can be better but this still suffic
     const signatureHMAC = generateHMACSHA256(`${encodedHeader}.${encodedPayload}`, key)
-    try {
-        const result = timingSafeEqual(Buffer.from(signatureHMAC, 'utf8'), Buffer.from(providedSignature, 'utf8'))
-        return result
-    } catch (error) {
+    // if (signatureHMAC.length !== providedSignature.length) throw new Error("Signature buffer length mismatch")
+    if (signatureHMAC.length !== providedSignature.length) return false
+    if (!timingSafeEqual(Buffer.from(signatureHMAC, 'base64url'), Buffer.from(providedSignature, 'base64url'))) return false // verificaion failed
+    // If current time > exp, the token is expired.
+    const { exp } = JSON.parse(decodeBase64URL(encodedPayload))
+    if (!exp) {
         return false
-        // throw new Error("RangeError: Input buffers must have the same byte length")
     }
+    const currentTime = Math.floor(Date.now() / 1000)
+    if (currentTime > exp) return false
+    return true
 }
 
 if (secretKey) {
-    const payload = { id: "_lPuCUu8gmhRJIr1OoKmb", role: "member" }
-
-    const token1 = signJWT(payload, secretKey)
-    // console.log(token1)
-
-    const [encodedHeader, encodedPayload, providedSignature] = token1.split(".")
-
-    const modifiedEncodedPayload = encodeBase64URL(JSON.stringify({ id: "_lPuCUu8gmhRJIr1OoKmb", role: "admin" }))
-
-    const alteredToken1 = `${encodedHeader}.${modifiedEncodedPayload}.${providedSignature}`
-
-    console.log(verifyJWT(token1, secretKey)) // true
-
-    console.log(verifyJWT(alteredToken1, secretKey)) // false
+    try {
+        const payload = { id: "_lPuCUu8gmhRJIr1OoKmb", role: "member" }
+        const token = signJWT(payload, secretKey, "30s")
+        const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
+        const modifiedEncodedPayload = encodeBase64URL(JSON.stringify({ id: "_lPuCUu8gmhRJIr1OoKmb", role: "admin" }))
+        const alteredToken = `${encodedHeader}.${modifiedEncodedPayload}.${providedSignature}`
+        console.log(token)
+        console.log(verifyJWT(token, secretKey)) // true
+        console.log(verifyJWT(alteredToken, secretKey)) // false
+    } catch (error) {
+        console.error(error)
+    }
 }
 
 export const generateRefreshToken = () => {
