@@ -53,8 +53,10 @@ export const login = (request: Request, response: Response, next: NextFunction) 
 
         response.cookie("refreshToken", userRefreshToken, {
             httpOnly: true,
-            // secure: true,
-            // sameSite: true,
+            secure: true,
+            sameSite: true,
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/"
         })
 
         response.status(200).json({
@@ -94,12 +96,22 @@ export const resetPassword = (request: Request, response: Response, next: NextFu
     }
 }
 
-
 export const logout = (request: Request, response: Response, next: NextFunction) => {
-    // this will logout the user but how
-    // what will it do  exactly?
-    // reset cookire
-    response.send("logout implementation pending....")
+    try {
+        const refreshToken = request.cookies?.refreshToken;
+        if (!refreshToken) {
+            return response.status(401).json({ message: "No refresh token found" });
+        }
+        response.clearCookie("refreshToken", {
+            path: "/",
+            secure: true,
+            sameSite: true,
+            httpOnly: true
+        },);
+        response.status(200).json({ message: "Logged out successfully" });
+    } catch (error) {
+        next(error)
+    }
 }
 
 export const refresh = (request: Request, response: Response, next: NextFunction) => {
@@ -117,7 +129,6 @@ export const refresh = (request: Request, response: Response, next: NextFunction
 }
 
 export const forgetPassword = (request: Request, response: Response, next: NextFunction) => {
-    // as the name implies
     response.send("forgetPassword implementation pending....")
 }
 
