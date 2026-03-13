@@ -1,10 +1,11 @@
-import { addUser, updateUserPasswordByEmail, type User } from "../models/users.models"
+import { addUser, getUserById, updateUserPasswordByEmail, type User } from "../models/users.models"
 import { hashPassword, verifyPassword } from "../utils"
 import { getUserByEmail } from "../models/users.models"
 import { nanoid } from "nanoid"
 import { createHmac, timingSafeEqual } from "crypto"
 import config from "../config/config"
 import { Data, getDataByUserId } from "../models/data.models"
+import { TokenError } from "../errors"
 
 // ************************************************************
 // createUser() ✅
@@ -159,9 +160,9 @@ const signJWT = (payload: {}, key: Buffer, exp: "30s" | "7m" | "15m" | "1d" | "1
 export const verifyJWT = (token: string, key: Buffer) => {
     if (!key) throw new Error("No secret key provided")
     const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
-    if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("TokenError: Invalid token") // this token verificaton can be better but this still suffic
+    if (!encodedHeader || !encodedPayload || !providedSignature) throw new TokenError("Invalid token") // this token verificaton can be better but this still suffic
     const signatureHMAC = generateHMACSHA256(`${encodedHeader}.${encodedPayload}`, key)
-    // if (signatureHMAC.length !== providedSignature.length) throw new Error("Signature buffer length mismatch")
+    // if (signatureHMAC.length !== providedSignature.length) throw new TokenError("Signature buffer length mismatch")
     if (signatureHMAC.length !== providedSignature.length) return false
     if (!timingSafeEqual(Buffer.from(signatureHMAC, 'base64url'), Buffer.from(providedSignature, 'base64url'))) return false // verificaion failed
     // If current time > exp, the token is expired.
@@ -192,10 +193,16 @@ try {
 
 // wrappers
 export const generateRefreshToken = (id: string): string => {
-    return signJWT({ id }, secretKey, "15d")
+    // return signJWT({ id }, secretKey, "15d")
+    return signJWT({ id }, secretKey, "30s") // after testing change the timing to 15days
 }
-export const generateAccessToken = (id: string, username: string, role: string): string => {
-    return signJWT({ id, username, role }, secretKey, "30s") // after testing change the timing to 7minutes
+export const generateAccessToken = (id: string): string => {
+    const user = getUserById(id)
+    if (!user) throw new Error("NotFound: User not found!")
+    const role = "member"
+    const usename = user.username // don't enforce "!" for now later when moved to modern lib or if the "?" is removed from the username this will be fixed
+    // return signJWT({ id, usename, role }, secretKey, "7m")
+    return signJWT({ id, usename, role }, secretKey, "30s") // after testing change the timing to 7minutes
 }
 export const verifyToken = (token: string): boolean => {
     return verifyJWT(token, secretKey)
@@ -204,7 +211,7 @@ export const verifyToken = (token: string): boolean => {
 
 export const getDecodedPayloadFromJWT = <T = unknown>(jwtToken: string): T | undefined => {
     const [encodedHeader, encodedPayload, providedSignature] = jwtToken.split(".")
-    if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("TokenError: Invalid token") // this token verificaton can be better but this still suffic
+    if (!encodedHeader || !encodedPayload || !providedSignature) throw new TokenError("Invalid token") // this token verificaton can be better but this still suffic
     const decodedPayload = decodeBase64URL(encodedPayload)
     try {
         return JSON.parse(decodedPayload) as T

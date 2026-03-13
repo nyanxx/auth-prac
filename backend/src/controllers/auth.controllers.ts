@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express"
-import { createUser, generateAccessToken, generateRefreshToken, getDecodedPayloadFromJWT, getMyData, loginUser, updatePassword, verifyJWT } from "../services/auth.services"
+import { createUser, generateAccessToken, generateRefreshToken, getDecodedPayloadFromJWT, getMyData, loginUser, updatePassword, verifyJWT, verifyToken } from "../services/auth.services"
 import config from "../config/config"
+import { PayloadError } from "../errors"
 
 export const register = (request: Request<{}, {}, { email: string, password: string }>, response: Response, next: NextFunction) => {
     try {
@@ -48,7 +49,7 @@ export const login = (request: Request, response: Response, next: NextFunction) 
             return // should this be return or throw?
         }
         const userRefreshToken = generateRefreshToken(userData.id)
-        const userAccessToken = generateAccessToken(userData.id, userData.username, "member")
+        const userAccessToken = generateAccessToken(userData.id)
 
         response.cookie("refreshToken", userRefreshToken, {
             httpOnly: true,
@@ -102,9 +103,17 @@ export const logout = (request: Request, response: Response, next: NextFunction)
 }
 
 export const refresh = (request: Request, response: Response, next: NextFunction) => {
-    // i don't even have any clue about this
-    // may be its gonna refresh some token 
-    response.send("refresh implementation pending....")
+    try {
+        const refreshToken = request.cookies.refreshToken
+        if (!refreshToken || !verifyToken(refreshToken)) response.status(401).json({ error: "Unauthorized" })
+
+        const payload = getDecodedPayloadFromJWT<{ id: string }>(refreshToken)
+        if (!payload || !payload.id) throw new PayloadError("payload is undefined or cannot be decoded")
+        const accessToken = generateAccessToken(payload.id)
+        response.status(200).json({ accessToken })
+    } catch (error) {
+        next(error)
+    }
 }
 
 export const forgetPassword = (request: Request, response: Response, next: NextFunction) => {
@@ -133,7 +142,7 @@ export const me = (request: Request, response: Response, next: NextFunction) => 
             return
         }
         const secretKey = config.secretKey!
-        const isTokenValid = verifyJWT(token, secretKey)    
+        const isTokenValid = verifyJWT(token, secretKey)
         if (verifyJWT(token, secretKey)) {
             const id = getDecodedPayloadFromJWT<{ id: string, usename: string, role: string }>(token)?.id
             if (!id) return

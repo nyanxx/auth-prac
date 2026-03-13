@@ -1,5 +1,6 @@
 import express from "express"
 import cors from "cors"
+import cookieParser from "cookie-parser";
 import { Application, Request, Response } from "express";
 import { errorHandler } from "./middlewares/error.middlewares";
 import authRouter from "./routes/auth.routes";
@@ -8,10 +9,10 @@ const app: Application = express()
 
 app.use(express.json());
 app.use(cors())
+app.use(cookieParser())
 
 // Route
 app.use('/auth', authRouter)
-// app.use('/api/items', itemsRouter);
 
 app.use(errorHandler);
 
