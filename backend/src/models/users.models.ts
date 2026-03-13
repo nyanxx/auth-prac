@@ -19,7 +19,7 @@ export const getUsers = (): User[] => {
   const data = fs.readFileSync(filePath, "utf-8");
   return JSON.parse(data) as User[];
 };
-
+  
 // Check user existance
 export const checkUserExistanceByEmail = (email: string) => {
   const users = getUsers();

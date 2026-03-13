@@ -3,6 +3,8 @@ import { hashPassword, verifyPassword } from "../utils"
 import { getUserByEmail } from "../models/users.models"
 import { nanoid } from "nanoid"
 import { createHmac, timingSafeEqual } from "crypto"
+import config from "../config/config"
+import { Data, getDataByUserId } from "../models/data.models"
 
 // ************************************************************
 // createUser() ✅
@@ -20,26 +22,24 @@ import { createHmac, timingSafeEqual } from "crypto"
 //  ├─ createUser() ✅
 //  └─ return success ✅
 // ************************************************************
-// generateAccessToken(userId)
-// generateRefreshToken(userId)
-// verifyAccessToken(token)
-// verifyRefreshToken(token)
-// decodeToken(token)
+// generateAccessToken(userId, username, role) ✅
+// generateRefreshToken(userId) ✅
+// verifyAccessToken(token) & verifyRefreshToken(token) > verifyJWT(token, secretKey) ✅
+// decodeToken(token) ⁉️
 // ************************************************************
-// signJWT(payload, secret, expiry) ⏳
-// verifyJWT(token, secret) ⏳
+// signJWT(payload, secret, expiry) ✅
+// verifyJWT(token, secret) ✅
 // ************************************************************
-// authRouter.post("/register", register);
-// authRouter.post("/login", login);
+// authRouter.post("/register", register);  ⏳
+// authRouter.post("/login", login); ⏳
 // authRouter.post("/logout", logout);
 // authRouter.post("/refresh", refresh);
-// authRouter.post("/forget-password", forgetPassword);
-// authRouter.post("/reset-password", resetPassword);
+// authRouter.post("/forget-password", forgetPassword);  
+// authRouter.post("/reset-password", resetPassword); ⏳
 // authRouter.get("/verify-email", verifyEmail);
-// authRouter.get("/me", me);
+// authRouter.get("/me", me); ⏳
 // ************************************************************
 
-// used in registration
 type ServiceResult<T = unknown> = {
     success: boolean,
     data?: T,
@@ -70,8 +70,7 @@ export const createUser = ({ email, password }: { email: string, password: strin
     }
 }
 
-// used in login
-export const loginUser = ({ email, password }: { email: string, password: string }): ServiceResult<{ username: string }> => {
+export const loginUser = ({ email, password }: { email: string, password: string }): ServiceResult<{ id: string, username: string }> => {
     try {
         const user = getUserByEmail(email)
         const { success, message } = verifyPassword({ email, password }).verificationStatus
@@ -79,7 +78,10 @@ export const loginUser = ({ email, password }: { email: string, password: string
             return {
                 success: true,
                 // message: message,
-                data: { username: user.username || "[Username]" },
+                data: {
+                    id: user.id,
+                    username: user.username || "[Username]"
+                },
                 message: "Logged in successfully"
             }
         } else {
@@ -107,6 +109,13 @@ export const updatePassword = ({ email, newPassword }: { email: string, newPassw
     }
 }
 
+export const getMyData = (id: string): ServiceResult<Data> => {
+    const myData = getDataByUserId(id)
+    if (!myData) return { success: false, message: "You don't have any data" }
+    return { success: true, data: myData, message: "Data fetched successfully" }
+}
+
+
 const encodeBase64URL = (text: string): string => {
     // return buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');;
     return Buffer.from(text, 'utf8').toString('base64url');;
@@ -120,9 +129,6 @@ const decodeBase64URL = (encoded: string): string => {
     // return Buffer.from(base64, 'base64').toString('utf8');
     return Buffer.from(encoded, 'base64url').toString('utf8');
 }
-
-// Ensure the secret is treated as utf-8 consistently
-const secretKey = Buffer.from(process.env.SECRET_KEY_CUSTOM_JWT!, "utf-8")
 
 const generateHMACSHA256 = (text: string, key: Buffer): string => {
     if (!key) throw new Error("No secret key provided")
@@ -138,7 +144,7 @@ const signJWT = (payload: {}, key: Buffer, exp: "30s" | "7m" | "15m" | "1d" | "1
         "7m": 420,
         "15m": 900,
         "1d": 86400,
-        "15d": 1296000 
+        "15d": 1296000
     }
     const expInSec = time[exp]
     const currentTime = Math.floor(Date.now() / 1000)
@@ -150,7 +156,7 @@ const signJWT = (payload: {}, key: Buffer, exp: "30s" | "7m" | "15m" | "1d" | "1
     return `${encodedHeader}.${encodedPayload}.${signatureHMAC}`
 }
 
-const verifyJWT = (token: string, key: Buffer) => {
+export const verifyJWT = (token: string, key: Buffer) => {
     if (!key) throw new Error("No secret key provided")
     const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
     if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("TokenError: Invalid token") // this token verificaton can be better but this still suffic
@@ -168,25 +174,54 @@ const verifyJWT = (token: string, key: Buffer) => {
     return true
 }
 
-if (secretKey) {
+const secretKey = config.secretKey!
+
+try {
+    const payload = { id: "_lPuCUu8gmhRJIr1OoKmb", role: "member" }
+    const token = signJWT(payload, secretKey, "30s")
+    const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
+    const modifiedEncodedPayload = encodeBase64URL(JSON.stringify({ id: "_lPuCUu8gmhRJIr1OoKmb", role: "admin" }))
+    const alteredToken = `${encodedHeader}.${modifiedEncodedPayload}.${providedSignature}`
+    // console.log(token)
+    // console.log(verifyJWT(token, secretKey)) // true
+    // console.log(verifyJWT(alteredToken, secretKey)) // false
+} catch (error) {
+    console.error(error)
+}
+
+
+// wrappers
+export const generateRefreshToken = (id: string): string => {
+    return signJWT({ id }, secretKey, "15d")
+}
+export const generateAccessToken = (id: string, username: string, role: string): string => {
+    return signJWT({ id, username, role }, secretKey, "30s") // after testing change the timing to 7minutes
+}
+export const verifyToken = (token: string): boolean => {
+    return verifyJWT(token, secretKey)
+}
+
+
+export const getDecodedPayloadFromJWT = <T = unknown>(jwtToken: string): T | undefined => {
+    const [encodedHeader, encodedPayload, providedSignature] = jwtToken.split(".")
+    if (!encodedHeader || !encodedPayload || !providedSignature) throw new Error("TokenError: Invalid token") // this token verificaton can be better but this still suffic
+    const decodedPayload = decodeBase64URL(encodedPayload)
     try {
-        const payload = { id: "_lPuCUu8gmhRJIr1OoKmb", role: "member" }
-        const token = signJWT(payload, secretKey, "30s")
-        const [encodedHeader, encodedPayload, providedSignature] = token.split(".")
-        const modifiedEncodedPayload = encodeBase64URL(JSON.stringify({ id: "_lPuCUu8gmhRJIr1OoKmb", role: "admin" }))
-        const alteredToken = `${encodedHeader}.${modifiedEncodedPayload}.${providedSignature}`
-        console.log(token)
-        console.log(verifyJWT(token, secretKey)) // true
-        console.log(verifyJWT(alteredToken, secretKey)) // false
+        return JSON.parse(decodedPayload) as T
     } catch (error) {
-        console.error(error)
+        return undefined
     }
 }
 
-export const generateRefreshToken = () => {
-    // pending...
+// const refreshToken = generateRefreshToken("_lPuCUu8gmhRJIr1OoKmb")
+// console.log(refreshToken)
+// const accessToken = generateAccessToken("_lPuCUu8gmhRJIr1OoKmb", "test", "member")
+// console.log(accessToken)
+
+
+export const storeRefreshTokenInHTTPOnlyCookie = () => {
+    // i believe  this is done via response by setcookie?? not sure
 }
 
-export const generateAccessToken = () => {
-    // pending...
-}
+// console.log(verifyJWT(refreshToken, secretKey))
+// console.log(verifyJWT(accessToken, secretKey))
