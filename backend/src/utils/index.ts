@@ -14,7 +14,6 @@ export const hashPassword = (password: string) => {
 };
 
 // basic implementation of verifying password (later move to bcrypt)
-
 type Status = { success: boolean; message: string; };
 export type VerificationStatus = { verificationStatus: Status };
 export const verifyPassword = ({ email, password }: { email: string; password: string; }): VerificationStatus => {
@@ -26,7 +25,8 @@ export const verifyPassword = ({ email, password }: { email: string; password: s
     if (!iterations || !salt || !keyHex) return { verificationStatus: { success: false, message: "Improper hash" } };
     const keyBuffer = Buffer.from(keyHex, 'hex');
     const derivedKey = pbkdf2Sync(password, salt, parseInt(iterations), keyBuffer.length, 'sha512');
-    return { verificationStatus: { success: timingSafeEqual(keyBuffer, derivedKey), message: "Verification success" } };
+    const verificaion = timingSafeEqual(keyBuffer, derivedKey)
+    return { verificationStatus: { success: verificaion, message: verificaion ? "Verification success" : "Verification failed" } };
 };
 
 // also see how it is actually done! how other people implements

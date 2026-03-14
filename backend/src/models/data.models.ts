@@ -18,6 +18,7 @@ export const saveUsersData = (data: Data[]): void => {
 
 export const getDataByUserId = (id: Data["id"]): Data | undefined => {
     const data = getUsersData();
+    // This is not just returning the data but the object containing id and the data
     return data.find((d) => d.id === id);
 };
 

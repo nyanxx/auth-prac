@@ -7,26 +7,26 @@ export const register = (request: Request<{}, {}, { email: string, password: str
     try {
         const { email, password } = request.body
         const { success, data: user, message } = createUser({ email, password })
-        if (success && user) {
-            response.status(201).json({
-                registrationStatus: {
-                    success: true,
-                    user: {
-                        id: user.id,
-                        email: user.email,
-                        createdAt: user.createdAt,
-                    },
-                    message
-                }
-            })
-        } else {
+        if (!success || !user) {
             response.status(404).json({
                 registrationStatus: {
                     success: false,
                     message
                 }
             })
+            return
         }
+        response.status(201).json({
+            registrationStatus: {
+                success: true,
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    createdAt: user.createdAt,
+                },
+                message
+            }
+        })
     } catch (error) {
         next(error)
     }
@@ -36,25 +36,24 @@ export const login = (request: Request, response: Response, next: NextFunction) 
     try {
         const { email, password } = request.body
         const { success, message, data: userData } = loginUser({ email, password })
-        if (!success) {
+        if (!success || !userData) {
             response.status(401).json({
                 loginStatus: {
                     status: false,
                     message: message
                 }
             })
+            // !userData && console.error("LoginError: userData is undefined!")
+            return
         }
-        if (!userData) {
-            console.error("LoginError: Data is undefined!")
-            return // should this be return or throw?
-        }
+
         const userRefreshToken = generateRefreshToken(userData.id)
         const userAccessToken = generateAccessToken(userData.id)
 
         response.cookie("refreshToken", userRefreshToken, {
             httpOnly: true,
-            secure: true,
-            sameSite: true,
+            secure: config.isDevEnv ? false : true,
+            sameSite: config.isDevEnv ? "lax" : "strict",
             maxAge: 7 * 24 * 60 * 60 * 1000,
             path: "/"
         })
@@ -76,21 +75,21 @@ export const resetPassword = (request: Request, response: Response, next: NextFu
     try {
         const { email, newPassword } = request.body
         const { success, message } = updatePassword({ email, newPassword })
-        if (success) {
-            response.status(200).json({
-                resetPasswordStatus: {
-                    status: true,
-                    message: message
-                }
-            })
-        } else {
+        if (!success) {
             response.status(401).json({
                 resetPassword: {
                     status: false,
                     message: message
                 }
             })
+            return
         }
+        response.status(200).json({
+            resetPasswordStatus: {
+                status: true,
+                message: message
+            }
+        })
     } catch (error) {
         next(error)
     }
@@ -104,10 +103,10 @@ export const logout = (request: Request, response: Response, next: NextFunction)
         }
         response.clearCookie("refreshToken", {
             path: "/",
-            secure: true,
-            sameSite: true,
+            secure: config.isDevEnv ? false : true,
+            sameSite: config.isDevEnv ? "lax" : "strict",
             httpOnly: true
-        },);
+        });
         response.status(200).json({ message: "Logged out successfully" });
     } catch (error) {
         next(error)
@@ -116,11 +115,18 @@ export const logout = (request: Request, response: Response, next: NextFunction)
 
 export const refresh = (request: Request, response: Response, next: NextFunction) => {
     try {
-        const refreshToken = request.cookies.refreshToken
-        if (!refreshToken || !verifyToken(refreshToken)) response.status(401).json({ error: "Unauthorized" })
+        const refreshToken = request.cookies.refreshToken as string
+        if (!refreshToken || !verifyToken(refreshToken)) {
+            response.status(401).json({ error: "Unauthorized" })
+            return
+        }
 
         const payload = getDecodedPayloadFromJWT<{ id: string }>(refreshToken)
-        if (!payload || !payload.id) throw new PayloadError("payload is undefined or cannot be decoded")
+        if (!payload || !payload.id) {
+            response.status(401).json({ error: "Unauthorized" })
+            throw new PayloadError("payload is undefined or cannot be decoded")
+            // return
+        }
         const accessToken = generateAccessToken(payload.id)
         response.status(200).json({ accessToken })
     } catch (error) {
@@ -148,35 +154,35 @@ export const me = (request: Request, response: Response, next: NextFunction) => 
             return
         }
         const token = authorization.split(" ")[1]
+        console.log(token)
         if (!token) {
             response.status(401).json({ error: "TokenError: Invalid token in header" })
             return
         }
-        const secretKey = config.secretKey!
-        const isTokenValid = verifyJWT(token, secretKey)
-        if (verifyJWT(token, secretKey)) {
-            const id = getDecodedPayloadFromJWT<{ id: string, usename: string, role: string }>(token)?.id
-            if (!id) return
-            const { success, data, message } = getMyData(id)
-            if (success) {
-                response.status(200).json({
-                    routeStatus: {
-                        status: true,
-                        message: message,
-                        data
-                    }
-                })
-            } else {
-                response.status(401).json({ error: "TokenError: Token Verification Failedf" })
-            }
-
-        } else {
+        const isTokenValid = verifyToken(token)
+        if (!isTokenValid) {
             response.status(401).json({ error: "TokenError: Token Verification Failed" })
-
+            return
         }
-
+        const id = getDecodedPayloadFromJWT<{ id: string, usename: string, role: string }>(token)?.id
+        if (!id) {
+            response.status(401).json({ error: "DecodeError: id decode failed" })
+            return
+        }
+        const { success, data, message } = getMyData(id)
+        if (!success || !data) {
+            response.status(401).json({ error: message })
+            return
+        }
+        return response.status(200).json({
+            routeStatus: {
+                status: true,
+                message: message,
+                data
+            }
+        })
     } catch (error) {
+        // if you see internal server error means the erro middleware handled it 
         next(error)
     }
-
 }
