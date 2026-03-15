@@ -2,9 +2,9 @@ import { createBrowserRouter } from "react-router";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 import MainLayout from "./layout/MainLayout";
-import SingIn from "./components/SignIn";
-import SingUp from "./components/SignUp";
-import Welcome from "./pages/Welcome";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
 
 const router = createBrowserRouter([
     {
@@ -16,18 +16,18 @@ const router = createBrowserRouter([
                 Component: Home
             },
             {
-                path: "/signin",
-                Component: SingIn
-            },
-            {
-                path: "/signup",
-                Component: SingUp
-            },
-            {
                 path: "/dashboard",
-                Component: Welcome
+                Component: Dashboard
             },
         ]
+    },
+    {
+        path: "/login",
+        Component: Login
+    },
+    {
+        path: "/register",
+        Component: Register
     },
     {
         path: "*",

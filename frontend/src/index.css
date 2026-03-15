@@ -1,1 +1,46 @@
 @import "tailwindcss";
+
+@theme {
+  --animate-shake: shake 0.5s ease-out;
+  --color-background-dark: red;
+}
+
+@layer utilities {
+  .bg-dark-custom-gradient {
+    background: hsla(260, 18%, 17%, 1);
+    background: linear-gradient(
+      225deg,
+      hsla(260, 18%, 17%, 1) 0%,
+      hsla(258, 18%, 22%, 1) 50%,
+      hsla(261, 18%, 25%, 1) 100%
+    );
+  }
+
+  .bg-custom-gradient {
+    background: hsla(260, 98%, 84%, 1);
+    background: linear-gradient(
+      225deg,
+      hsla(260, 98%, 84%, 1) 0%,
+      hsla(260, 87%, 88%, 1) 50%,
+      hsla(260, 100%, 94%, 1) 100%
+    );
+  }
+}
+
+@keyframes shake {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
