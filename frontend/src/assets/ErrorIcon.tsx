@@ -1,4 +1,4 @@
-export const ErrorIcon = () => {
+export const ErrorIcon: React.FC<React.SVGProps<SVGSVGElement>> = ({ ...props }) => {
     return (
         // < !DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" >
         // < !--Uploaded to: SVG Repo, www.svgrepo.com, Transformed by: SVG Repo Mixer Tools-- >
@@ -15,6 +15,7 @@ export const ErrorIcon = () => {
             strokeLinejoin="round"
             fill="none"
             color="#000000"
+            {...props}
         >
             <g id="SVGRepo_bgCarrier" strokeWidth="0" />
 

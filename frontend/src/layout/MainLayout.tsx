@@ -1,6 +1,16 @@
 import { Link, Outlet } from "react-router"
+// import { useAuthContext } from "../context/AuthContext";
 
 const MainLayout = () => {
+
+    // const { authStatus } = useAuthContext();
+
+    // if (authStatus === "loading") return <div></div>; // hydrate
+
+    // if (authLoading) {
+    //     return <div>Initializing session...</div>;
+    // }
+
     return (
         <>
             <header className="bg-blue-600 text-white p-4 shadow-md font-semibold">

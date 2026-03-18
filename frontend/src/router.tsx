@@ -5,6 +5,7 @@ import MainLayout from "./layout/MainLayout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const router = createBrowserRouter([
     {
@@ -16,8 +17,15 @@ const router = createBrowserRouter([
                 Component: Home
             },
             {
+                // the protected route works fine for now but will scale poorly if there are multiple protected route and there will definatly 
+                // update to protectedlayout with outlet 
+                // add layout to the dashbaord or any route need auth and use that route main element as index: true  
                 path: "/dashboard",
-                Component: Dashboard
+                element: (
+                    <ProtectedRoute>
+                        <Dashboard />
+                    </ProtectedRoute>
+                )
             },
         ]
     },
