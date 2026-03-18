@@ -40,3 +40,23 @@ export const verifyPassword = ({ email, password }: { email: string; password: s
 // }
 
 
+
+export const validateInput = (value: string, type: "username" | "password" | "email") => {
+    const regexs = [
+        {
+            type: "email",
+            regex: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z]{2,})+$/
+        },
+        {
+            type: "username",
+            regex: /^[a-zA-Z][a-zA-Z0-9-_]{3,23}$/
+        },
+        {
+            type: "password",
+            regex: /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%]).{8,24}$/
+        }
+    ]
+    const TYPE = regexs.find(t => t.type === type)!
+    const isValid = TYPE.regex.test(value)
+    return isValid
+}

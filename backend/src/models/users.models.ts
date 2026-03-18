@@ -62,7 +62,7 @@ export const deleteUserByEmail = (email: string) => {
 export const updateUserPasswordByEmail = (email: string, newPassword: string) => {
   const user = getUserByEmail(email);
   if (!user) {
-    console.error("UpdateError: User not found");
+    // console.error("UpdateError: User not found");
     throw new Error("UpdateError: User not found")
   }
   deleteUserByEmail(email);

@@ -2,27 +2,37 @@ import { Request, Response, NextFunction } from "express"
 import { createUser, generateAccessToken, generateRefreshToken, getDecodedPayloadFromJWT, getMyData, loginUser, updatePassword, verifyJWT, verifyToken } from "../services/auth.services"
 import config from "../config/config"
 import { PayloadError } from "../errors"
+import { validateInput } from "../utils"
 
 export const register = (request: Request<{}, {}, { email: string, password: string }>, response: Response, next: NextFunction) => {
     try {
         const { email, password } = request.body
+        if (!validateInput(email, "email") || !validateInput(password, "password")) {
+            // 422 or 400
+            return response.status(400).json({
+                registrationStatus: {
+                    success: false,
+                    message: "Your request is invalid; fix the format and try again."
+                }
+            })
+        }
+
         const { success, data: user, message } = createUser({ email, password })
         if (!success || !user) {
-            response.status(404).json({
+            return response.status(409).json({
                 registrationStatus: {
                     success: false,
                     message
                 }
             })
-            return
         }
-        response.status(201).json({
+        return response.status(201).json({
             registrationStatus: {
                 success: true,
                 user: {
-                    id: user.id,
+                    // id: user.id,
                     email: user.email,
-                    createdAt: user.createdAt,
+                    // createdAt: user.createdAt,
                 },
                 message
             }
@@ -35,16 +45,25 @@ export const register = (request: Request<{}, {}, { email: string, password: str
 export const login = (request: Request, response: Response, next: NextFunction) => {
     try {
         const { email, password } = request.body
+        if (!validateInput(email, "email") || !validateInput(password, "password")) {
+            // 422 or 400
+            return response.status(400).json({
+                registrationStatus: {
+                    success: false,
+                    message: "Your request is invalid; fix the format and try again."
+                }
+            })
+        }
+
         const { success, message, data: userData } = loginUser({ email, password })
         if (!success || !userData) {
-            response.status(401).json({
+            return response.status(401).json({
                 loginStatus: {
                     status: false,
                     message: message
                 }
             })
             // !userData && console.error("LoginError: userData is undefined!")
-            return
         }
 
         const userRefreshToken = generateRefreshToken(userData.id)
@@ -74,6 +93,15 @@ export const login = (request: Request, response: Response, next: NextFunction) 
 export const resetPassword = (request: Request, response: Response, next: NextFunction) => {
     try {
         const { email, newPassword } = request.body
+        if (!validateInput(email, "email") || !validateInput(newPassword, "password")) {
+            // 422 or 400
+            return response.status(400).json({
+                registrationStatus: {
+                    success: false,
+                    message: "Your request is invalid; fix the format and try again."
+                }
+            })
+        }
         const { success, message } = updatePassword({ email, newPassword })
         if (!success) {
             response.status(401).json({
@@ -154,7 +182,7 @@ export const me = (request: Request, response: Response, next: NextFunction) => 
             return
         }
         const token = authorization.split(" ")[1]
-        console.log(token)
+        // console.log(token)
         if (!token) {
             response.status(401).json({ error: "TokenError: Invalid token in header" })
             return

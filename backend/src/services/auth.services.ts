@@ -182,15 +182,10 @@ export const getDecodedPayloadFromJWT = <T = unknown>(jwtToken: string): T | und
 }
 
 
-// updateUserPassword()
-// validateInput()
-
-// authRouter.post("/register", register);  ⏳
-// authRouter.post("/login", login); ⏳
-// authRouter.get("/me", me); ⏳
-// authRouter.post("/reset-password", resetPassword); ⏳
-// authRouter.post("/logout", logout); ⏳
-// authRouter.post("/refresh", refresh); ⏳
-
 // authRouter.post("/forget-password", forgetPa ssword);  
 // authRouter.get("/verify-email", verifyEmail);
+
+// rateLimitLogin()  
+// detectTokenReuse()
+// handle401Interceptor()
+// attachAccessTokenInterceptor()
